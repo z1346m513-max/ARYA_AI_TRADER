@@ -10,7 +10,6 @@ app = marimo.App(width="medium")
 def _():
     import marimo as mo
     from arya.research.data_access import load_cached_ohlcv
-
     return load_cached_ohlcv, mo
 
 
@@ -18,27 +17,31 @@ def _():
 def _(mo):
     title = mo.md(
         """# ARYA · Market Explorer
-        **Read-only research view** — this page reads an existing ARYA SQLite cache.
+        **Read-only research view** — reads an existing ARYA SQLite cache.
         It does not call market providers, run the trading pipeline, save data, or place orders.
         """
     )
-    db_path = mo.ui.text(value="data/database/arya.db", label="SQLite database path")
-    ticker = mo.ui.text(value="FOOLAD", label="Ticker")
-    market = mo.ui.dropdown(
+    db_path_input = mo.ui.text(value="data/database/arya.db", label="SQLite database path")
+    ticker_input = mo.ui.text(value="FOOLAD", label="Ticker")
+    market_input = mo.ui.dropdown(
         options=["stock", "crypto", "forex"], value="stock", label="Market"
     )
-    timeframe = mo.ui.text(value="1d", label="Timeframe")
-    controls = mo.hstack([ticker, market, timeframe], align="end")
-    return controls, db_path, title
+    timeframe_input = mo.ui.text(value="1d", label="Timeframe")
+    controls = mo.hstack(
+        [ticker_input, market_input, timeframe_input], align="end"
+    )
+    return controls, db_path_input, market_input, ticker_input, timeframe_input, title
 
 
 @app.cell
-def _(controls, db_path, load_cached_ohlcv, mo):
-    ticker = controls[0].value
-    market = controls[1].value
-    timeframe = controls[2].value
+def _(db_path_input, load_cached_ohlcv, market_input, mo, ticker_input, timeframe_input):
+    ticker_value = ticker_input.value
+    market_value = market_input.value
+    timeframe_value = timeframe_input.value
     try:
-        series = load_cached_ohlcv(db_path.value, ticker, market, timeframe)
+        series = load_cached_ohlcv(
+            db_path_input.value, ticker_value, market_value, timeframe_value
+        )
     except FileNotFoundError:
         result = mo.md(
             "**Database not found.** Enter the path to an existing ARYA SQLite database."
@@ -57,7 +60,7 @@ def _(controls, db_path, load_cached_ohlcv, mo):
             result = mo.vstack(
                 [
                     mo.md(
-                        f"**{ticker} · {market} · {timeframe}**  \n"
+                        f"**{ticker_value} · {market_value} · {timeframe_value}**  \n"
                         f"Rows: {len(frame)} · Last close: {latest['close']} · "
                         f"Last timestamp: {latest['timestamp']}"
                     ),
@@ -73,8 +76,8 @@ def _(controls, db_path, load_cached_ohlcv, mo):
 
 
 @app.cell
-def _(db_path, result, title, controls, mo):
-    mo.vstack([title, db_path, controls, result])
+def _(controls, db_path_input, mo, result, title):
+    mo.vstack([title, db_path_input, controls, result])
     return
 
 
